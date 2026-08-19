@@ -16,7 +16,7 @@ const DB_VERSION = "3.4";
 // When this page is published somewhere separate (e.g. GitHub Pages) and the
 // backend lives on its own host (e.g. Render), set this to that backend's
 // full URL, no trailing slash — e.g. "https://ai-health-server-embedded.onrender.com"
-const API_BASE = "";
+const API_BASE = "https://ai-health-server-embedded.onrender.com";
 
 // Real-World Coordinates for Medical Hubs
 const CITY_COORDINATES = {
