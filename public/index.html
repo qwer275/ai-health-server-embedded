@@ -1,0 +1,1940 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediPassage — Global Healthcare, 2nd Opinion AI Medical Intelligence & Real Doctor Registry</title>
+  <meta name="description" content="Find top doctors, Google Maps verified clinics, exact street-level addresses, timings, phone numbers with 1-tap dialer, AI OCR lab report word analyzer, and rapid emergency dispatch in India." />
+  
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet.js for Real Interactive Street-Level GPS Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Tesseract.js for Real Client-Side Image OCR & Word Analysis -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Toast Notification for Clipboard Copying -->
+  <div id="app-toast" class="app-toast" style="display: none;"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="site-header">
+    <div class="container header-container">
+      <a href="#home" class="brand-logo" onclick="switchTab('home')">
+        <span class="logo-icon">🩺</span>
+        <span class="logo-text">MediPassage</span>
+      </a>
+
+      <!-- Location Selector & GPS Auto-Detect in Header -->
+      <div class="header-location-control">
+        <button class="loc-pill-btn" onclick="openLocationModal()" title="Change Selected City">
+          <span class="loc-pin">📍</span>
+          <span id="header-user-loc">Delhi / NCR</span>
+          <span class="loc-caret">▼</span>
+        </button>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-item active" onclick="switchTab('home')">Find Doctors & Places</button>
+        <button class="nav-item" onclick="switchTab('google-places')">🌐 Google Maps Places</button>
+        <button class="nav-item" onclick="switchTab('hospitals')">Hospitals</button>
+        <button class="nav-item" onclick="switchTab('treatments')">Treatments</button>
+        <button class="nav-item" onclick="switchTab('med-history')">📋 Medical History Form</button>
+        <button class="nav-item" onclick="switchTab('hotels')">🏨 Hotels & Stays</button>
+        <button class="nav-item highlight-btn" onclick="switchTab('triage')">✨ AI Symptom Triage</button>
+        <button class="nav-item" onclick="switchTab('consultant')">💬 2nd Opinion AI</button>
+        <button class="nav-item" onclick="switchTab('health')">🔬 Lab Report Scanner</button>
+        <button class="nav-item admin-badge-btn" onclick="switchTab('admin')">🛡️ Admin & Registry</button>
+      </nav>
+
+      <div class="header-actions" style="display: flex; gap: 10px; align-items: center;">
+        <div id="user-header-widget">
+          <button class="btn btn-sm btn-outline" onclick="openAuthModal()">👤 Sign In</button>
+        </div>
+        <!-- Emergency SOS Button -->
+        <button class="sos-btn pulse" onclick="openSosModal()">
+          <span class="sos-icon">🚨</span>
+          <span>Emergency SOS</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Content Router Views -->
+  <main id="app-content" class="container main-layout">
+    
+    <!-- 1. HOME / FIND CARE & VOICE PROMPT VIEW -->
+    <section id="view-home" class="view-section active">
+      <div class="hero-section">
+        <span class="hero-badge">AI Clinical Matcher & Google Maps Verified Places</span>
+        <h1 class="hero-title">Find Exact Doctors & Hospitals in <span id="hero-city-title" class="highlight-text">Delhi / NCR</span></h1>
+        <p class="hero-subtitle">
+          Type or speak your disease/symptoms. Real Google Maps extracted clinics, verified doctor numbers, timings, exact landmark addresses, and 1-tap phone dialer.
+        </p>
+
+        <!-- Natural Language AI Prompt & Voice Search Box -->
+        <div class="ai-prompt-card">
+          <div class="prompt-header-row">
+            <span class="sparkle-label">✨ 2nd Opinion AI Doctor Finder & Triage</span>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <span class="city-indicator-badge">📍 City: <strong id="prompt-active-city">Delhi / NCR</strong></span>
+              <span class="voice-status" id="voice-indicator">🎤 Mic Ready</span>
+            </div>
+          </div>
+
+          <div class="prompt-input-wrapper">
+            <textarea id="ai-main-prompt" rows="2" placeholder="Describe your symptoms or disease (e.g. 'I have severe chest pain', 'Tooth root canal', 'Knee replacement', 'Skin allergy')">I have severe chest pain and shortness of breath. Find cardiologists in Delhi.</textarea>
+            
+            <div class="prompt-action-bar">
+              <div class="prompt-presets">
+                <span class="preset-tag" onclick="setPromptPreset('chest')"> Chest Pain (Cardiologist)</span>
+                <span class="preset-tag" onclick="setPromptPreset('tooth')">🦷 Toothache (Dentist)</span>
+                <span class="preset-tag" onclick="setPromptPreset('knee')">🦿 Knee Pain (Orthopedic)</span>
+                <span class="preset-tag" onclick="setPromptPreset('fever')">🌡️ Viral Fever (Physician)</span>
+                <span class="preset-tag" onclick="setPromptPreset('skin')">🧴 Skin Rash (Dermatologist)</span>
+                <span class="preset-tag" onclick="setPromptPreset('neuro')">🧠 Migraine (Neurologist)</span>
+                <span class="preset-tag" onclick="setPromptPreset('eye')">👁️ Cataract (Eye Surgeon)</span>
+              </div>
+              
+              <div class="prompt-buttons">
+                <button type="button" class="btn btn-secondary btn-icon" id="mic-btn" onclick="toggleVoiceRecording()" title="Speak Symptoms">
+                  🎤 Voice
+                </button>
+                <button type="button" id="btn-find-care" class="btn btn-primary btn-lg pulse-find" onclick="handleFindDoctorsClick()">
+                  🔍 Find Doctors & Match Hospitals
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Feature Shortcuts -->
+      <div class="feature-strip">
+        <div class="feature-card" onclick="switchTab('google-places')">
+          <span class="f-icon">🌐</span>
+          <div>
+            <h3>Google Maps Verified Places</h3>
+            <p>Real clinics with timings, ratings, reviews, addresses & direct calling.</p>
+          </div>
+        </div>
+
+        <div class="feature-card" onclick="switchTab('consultant')">
+          <span class="f-icon">💬</span>
+          <div>
+            <h3>2nd Opinion AI Specialist</h3>
+            <p>Clinical advisor for prescriptions, dosages, surgical options & diets.</p>
+          </div>
+        </div>
+
+        <div class="feature-card" onclick="switchTab('health')">
+          <span class="f-icon">🔬</span>
+          <div>
+            <h3>AI Lab Report OCR Reader</h3>
+            <p>Scan blood report images to read high/low biomarkers & raw words.</p>
+          </div>
+        </div>
+
+        <div class="feature-card admin-quick-card" onclick="switchTab('admin')">
+          <span class="f-icon">🛡️</span>
+          <div>
+            <h3>Provider Portal & Admin</h3>
+            <p>Doctor & hospital self-registration, SOS monitor & database management.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Clinical Triage Analysis Output Card -->
+      <div id="home-triage-output" class="ai-triage-panel" style="display: none;">
+        <!-- Dynamically rendered -->
+      </div>
+
+      <!-- Matched Doctors & Clinics Section -->
+      <div id="matched-doctors-section" class="section-header mt-8">
+        <div>
+          <h2>Verified Doctors for <span id="section-disease-text" style="color: var(--primary);">Cardiology</span> in <span id="section-loc-text" class="highlight-text">Delhi / NCR</span></h2>
+          <p class="section-sub" id="section-doc-sub">Real Google Maps addresses, consultation timings, fees, and 1-tap phone dialer with number copy.</p>
+        </div>
+        <div class="view-switch-group">
+          <button class="btn btn-secondary btn-sm" id="btn-view-cards" onclick="toggleDoctorView('cards')">📋 Cards View</button>
+          <button class="btn btn-secondary btn-sm" id="btn-view-map" onclick="toggleDoctorView('map')">🗺️ Interactive GPS Map</button>
+          <button class="btn btn-primary btn-sm" onclick="openDoctorRegModal()">➕ Register Doctor</button>
+        </div>
+      </div>
+
+      <!-- Doctor Filters & Search Bar -->
+      <div class="doctor-filter-bar">
+        <div class="search-input-box">
+          <input type="text" id="doctor-search-input" placeholder="🔍 Search by doctor name, clinic name, or street area..." oninput="handleDoctorSearchInput(event)" />
+        </div>
+        <div class="filter-pills-row">
+          <button class="g-filter-btn active" id="doc-filter-all" onclick="filterDoctorsList('all')">All (<span id="doc-count-badge">0</span>)</button>
+          <button class="g-filter-btn" id="doc-filter-top" onclick="filterDoctorsList('top')">⭐ Top Rated (4.8+)</button>
+          <button class="g-filter-btn" id="doc-filter-open" onclick="filterDoctorsList('open')">🕒 Open 24/7</button>
+          <button class="g-filter-btn" id="doc-filter-budget" onclick="filterDoctorsList('budget')">💵 Budget (&lt; ₹700)</button>
+          <button class="g-filter-btn" id="doc-filter-exp" onclick="filterDoctorsList('exp')">🎓 Senior (15+ yrs)</button>
+        </div>
+      </div>
+
+      <!-- Doctor View: Cards Grid -->
+      <div id="doctors-cards-grid" class="cards-grid mt-4">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Doctor View: Interactive Leaflet GPS Map -->
+      <div id="doctors-map-container" class="map-view-box mt-4" style="display: none;">
+        <div class="map-header-bar">
+          <div>
+            <span>📍 Real-Time GPS Map of Doctors & Clinics in <strong id="map-city-label">Delhi / NCR</strong></span>
+            <small style="display: block; font-size: 0.75rem; color: var(--text-muted);">Exact street-level coordinates with interactive popup details & Google Maps directions</small>
+          </div>
+          <button class="btn btn-xs btn-outline" onclick="toggleDoctorView('cards')">Back to Cards</button>
+        </div>
+        <div id="leaflet-map-element" style="height: 480px; width: 100%;">
+          <!-- Real Leaflet Map Render Target -->
+        </div>
+      </div>
+
+      <!-- Curated Packages & Offerings List for the Selected City -->
+      <div class="section-header mt-10">
+        <div>
+          <h2>Hospital Treatment & Surgery Packages in <span id="pkg-city-label" class="highlight-text">Delhi / NCR</span></h2>
+          <p class="section-sub">NABH/JCI accredited partner hospitals located specifically in your chosen city.</p>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <span id="catalog-count" class="badge-count">Showing packages</span>
+          <button class="btn btn-outline btn-xs" onclick="openHospitalRegModal()">➕ Register Hospital</button>
+        </div>
+      </div>
+
+      <div id="offerings-grid" class="cards-grid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- 2. LIVE GOOGLE PLACES / LOCAL DIRECTORY VIEW -->
+    <section id="view-google-places" class="view-section">
+      <div class="google-places-card">
+        <div class="google-places-header">
+          <div class="google-badge-row">
+            <div class="google-g-icon">G</div>
+            <div>
+              <div class="flex-center-gap">
+                <h3>Google Maps Verified Places & Clinics</h3>
+                <span class="live-inapp-badge">
+                  <span class="ping-dot"></span> Extracted from Google Maps
+                </span>
+              </div>
+              <p class="text-sub mt-1">
+                Verified clinics, hospitals & specialized centers in <strong id="gp-city-label" class="highlight-text">Delhi / NCR</strong> with extracted timings & phone numbers.
+              </p>
+            </div>
+          </div>
+
+          <!-- Category and Filter Pills -->
+          <div class="google-filter-bar">
+            <div class="filter-pills-row">
+              <button class="g-filter-btn active" id="gp-filter-all" onclick="filterGooglePlaces('all')">All Places (<span id="gp-count-all">0</span>)</button>
+              <button class="g-filter-btn" id="gp-filter-top" onclick="filterGooglePlaces('top')">⭐ Top Rated (★ 4.7+)</button>
+              <button class="g-filter-btn" id="gp-filter-open" onclick="filterGooglePlaces('open')">🕒 Open 24/7</button>
+              <button class="g-filter-btn" id="gp-filter-nearby" onclick="filterGooglePlaces('nearby')">📍 Nearby (&lt; 2.5 km)</button>
+            </div>
+            <button class="btn btn-outline btn-xs" onclick="fetchLiveGooglePlaces()">🔄 Refresh Google Places</button>
+          </div>
+        </div>
+
+        <!-- Google Places Cards Grid -->
+        <div id="google-places-grid" class="google-places-grid">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HOSPITALS VIEW -->
+    <section id="view-hospitals" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>Partner Hospitals & Super-Specialty Centres in <span id="hosp-city-label" class="highlight-text">Delhi / NCR</span></h2>
+          <p class="section-sub">JCI and NABH accredited hospitals with exact street addresses, bed capacities, and phone numbers.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openHospitalRegModal()">➕ Register New Hospital</button>
+      </div>
+      <div id="hospitals-grid" class="cards-grid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- 4. TREATMENTS VIEW -->
+    <section id="view-treatments" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>Medical Specialties & Procedures</h2>
+          <p class="section-sub">Comprehensive clinical procedures with transparent pricing and recovery timelines.</p>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openTreatmentRegModal()">➕ Add Treatment Package</button>
+      </div>
+      <div id="treatments-grid" class="cards-grid">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- 5. AI SYMPTOM TRIAGE VIEW -->
+    <section id="view-triage" class="view-section">
+      <div class="triage-wrapper">
+        <div class="triage-header">
+          <span class="badge-ai">✨ Powered by 2nd Opinion AI Assistant</span>
+          <h2>Intelligent Symptom Triage & Guidance</h2>
+          <p>Describe what you are feeling in plain words. Our AI assistant evaluates urgency, asks clarifying questions, and recommends appropriate medical specialists in your city.</p>
+        </div>
+
+        <div class="triage-chat-card">
+          <div id="triage-chat-messages" class="triage-chat-messages">
+            <div class="chat-bubble assistant">
+              <strong>🩺 MediPassage AI:</strong>
+              <p>Hello! Please describe your symptoms (for example: "I have acute chest heaviness and shortness of breath" or "Persistent knee pain after walking"). How long have you had this?</p>
+            </div>
+          </div>
+
+          <div class="triage-chat-input-bar">
+            <input type="text" id="triage-user-input" placeholder="Type your symptoms here..." onkeypress="handleTriageKey(event)" />
+            <button class="btn btn-primary" onclick="sendTriageMessage()">Send Message</button>
+          </div>
+        </div>
+
+        <!-- Triage Result Card -->
+        <div id="triage-result-card" class="triage-result-box" style="display: none;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. SECOND OPINION AI MEDICAL CONSULTANT CHAT VIEW -->
+    <section id="view-consultant" class="view-section">
+      <div class="triage-wrapper">
+        <div class="triage-header">
+          <span class="badge-ai">🤖 2nd Opinion Clinical AI Medical Intelligence</span>
+          <h2>AI Medical Doctor & Second Opinion Consultant</h2>
+          <p>Consult with our advanced AI Medical Engine on any prescription, dosage, surgical option, lab report interpretation, or diet plan.</p>
+        </div>
+
+        <div class="triage-chat-card">
+          <!-- Chat Header with AI Settings Pill -->
+          <div class="chat-header-bar">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="online-indicator"></span>
+              <strong style="font-size: 0.9rem;">Dr. MediPassage AI Specialist</strong>
+              <span class="badge-ai" style="font-size: 0.68rem; padding: 2px 6px;" id="ai-active-engine-badge">2nd Opinion AI Engine</span>
+            </div>
+            <button class="btn btn-xs btn-outline" onclick="openAiSettingsModal()">
+              ⚙️ AI API Settings
+            </button>
+          </div>
+
+          <div id="consultant-chat-messages" class="triage-chat-messages">
+            <div class="chat-bubble assistant">
+              <strong>👨‍⚕️ Dr. MediPassage AI:</strong>
+              <p>Welcome! I am your AI Second-Opinion Medical Specialist. You can ask me any clinical question — including prescription dosages, mechanism of actions, surgical indications vs. non-surgical alternatives, lab parameter readings, or personalized diet protocols for your condition.</p>
+            </div>
+          </div>
+
+          <div class="quick-prompt-pills">
+            <button class="pill-btn" onclick="sendConsultantMessageText('Explain non-surgical treatments vs robotic surgery for Grade 3 knee osteoarthritis.')">Knee Osteoarthritis Options</button>
+            <button class="pill-btn" onclick="sendConsultantMessageText('How do I reduce LDL cholesterol and triglycerides with diet and medications?')">High Cholesterol Management</button>
+            <button class="pill-btn" onclick="sendConsultantMessageText('What is the dosage, mechanism, and side effects of Metformin and Telmisartan?')">Diabetes & BP Drug Review</button>
+            <button class="pill-btn" onclick="sendConsultantMessageText('What are the symptoms and emergency indications for acute appendicitis vs gas pain?')">Acute Abdominal Pain Triage</button>
+          </div>
+
+          <div class="triage-chat-input-bar">
+            <input type="text" id="consultant-user-input" placeholder="Ask any clinical question (e.g. medicine side effects, surgical alternatives, lab report meaning)..." onkeypress="handleConsultantKey(event)" />
+            <button class="btn btn-primary" id="btn-send-consultant" onclick="sendConsultantMessage()">
+              Ask Doctor AI
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </section>
+
+    <!-- 7. COMPREHENSIVE MEDICAL HISTORY & CLINICAL INTAKE FORM VIEW -->
+    <section id="view-med-history" class="view-section">
+      <div class="triage-wrapper" style="max-width: 960px;">
+        <div class="triage-header">
+          <span class="badge-ai">📋 ABDM / HIPAA Compliant Clinical Intake</span>
+          <h2>Comprehensive Patient Medical History & Care Plan Form</h2>
+          <p>Fill in your medical history to enable precise AI clinical matching, second opinions, and medical-tourism hospital care coordination.</p>
+        </div>
+
+        <form id="med-history-form" onsubmit="handleMedicalHistorySubmit(event)" class="form-grid card p-6">
+          
+          <!-- SECTION 1: PATIENT INFORMATION -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">1. Patient Personal Information</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" id="mh-name" required placeholder="e.g. Rahul Sharma" />
+              </div>
+              <div class="form-group">
+                <label>Date of Birth / Age *</label>
+                <input type="text" id="mh-age" required placeholder="e.g. 35 Yrs (14 May 1991)" />
+              </div>
+              <div class="form-group">
+                <label>Gender *</label>
+                <select id="mh-gender">
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Contact Phone Number *</label>
+                <input type="tel" id="mh-phone" required placeholder="+91 98765 43210" />
+              </div>
+              <div class="form-group">
+                <label>Emergency Contact (Name & Phone) *</label>
+                <input type="text" id="mh-emergency" required placeholder="Spouse/Parent Name: +91 98721 34567" />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Preferred Language</label>
+                <select id="mh-lang">
+                  <option value="English">English</option>
+                  <option value="Hindi">Hindi</option>
+                  <option value="Punjabi">Punjabi</option>
+                  <option value="Arabic">Arabic</option>
+                  <option value="Russian">Russian</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Country / City of Residence *</label>
+                <input type="text" id="mh-residence" required placeholder="e.g. Bathinda, Punjab (India)" />
+              </div>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 2: MAIN HEALTH PROBLEM -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">2. Main Health Problem & Current Symptoms</h3>
+            <div class="form-group">
+              <label>What is your main reason for seeking medical care? *</label>
+              <textarea id="mh-chief-complaint" rows="2" required placeholder="e.g. Severe right knee joint pain when walking, shortness of breath, blurred vision..."></textarea>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>When did symptoms start?</label>
+                <input type="text" id="mh-onset" placeholder="e.g. 2 weeks ago, 6 months ago" />
+              </div>
+              <div class="form-group">
+                <label>Symptom Trend</label>
+                <select id="mh-trend">
+                  <option value="Getting Worse">Getting Worse</option>
+                  <option value="Staying Same">Staying the Same</option>
+                  <option value="Getting Better">Getting Better</option>
+                  <option value="Fluctuating">Fluctuating in Waves</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Symptom Severity (1 = Mild discomfort, 10 = Unbearable pain): <strong id="mh-severity-val" style="color: var(--primary);">5 / 10</strong></label>
+              <input type="range" id="mh-severity" min="1" max="10" value="5" oninput="document.getElementById('mh-severity-val').textContent = this.value + ' / 10'" />
+            </div>
+
+            <div class="form-group">
+              <label>Have you received treatment for this problem before?</label>
+              <input type="text" id="mh-prev-treatment-desc" placeholder="e.g. Took painkillers, physiotherapy, consult at local hospital" />
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 3: CURRENT MEDICAL CONDITIONS -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">3. Current Diagnosed Medical Conditions</h3>
+            <p class="text-sub mb-3">Select your status for each condition:</p>
+
+            <div class="conditions-grid">
+              <div class="cond-box">
+                <span>🩸 Diabetes / High Blood Sugar</span>
+                <div class="toggle-tri-state">
+                  <label><input type="radio" name="cond_diabetes" value="No" checked /> No</label>
+                  <label><input type="radio" name="cond_diabetes" value="Yes" /> Yes</label>
+                  <label><input type="radio" name="cond_diabetes" value="Not Sure" /> Not sure</label>
+                </div>
+              </div>
+
+              <div class="cond-box">
+                <span>❤️ High Blood Pressure (Hypertension)</span>
+                <div class="toggle-tri-state">
+                  <label><input type="radio" name="cond_bp" value="No" checked /> No</label>
+                  <label><input type="radio" name="cond_bp" value="Yes" /> Yes</label>
+                  <label><input type="radio" name="cond_bp" value="Not Sure" /> Not sure</label>
+                </div>
+              </div>
+
+              <div class="cond-box">
+                <span>🫀 Heart Disease / Coronary Artery</span>
+                <div class="toggle-tri-state">
+                  <label><input type="radio" name="cond_heart" value="No" checked /> No</label>
+                  <label><input type="radio" name="cond_heart" value="Yes" /> Yes</label>
+                  <label><input type="radio" name="cond_heart" value="Not Sure" /> Not sure</label>
+                </div>
+              </div>
+
+              <div class="cond-box">
+                <span>🫁 Asthma / Respiratory Illness</span>
+                <div class="toggle-tri-state">
+                  <label><input type="radio" name="cond_asthma" value="No" checked /> No</label>
+                  <label><input type="radio" name="cond_asthma" value="Yes" /> Yes</label>
+                  <label><input type="radio" name="cond_asthma" value="Not Sure" /> Not sure</label>
+                </div>
+              </div>
+
+              <div class="cond-box">
+                <span>🩺 Kidney or Liver Disease</span>
+                <div class="toggle-tri-state">
+                  <label><input type="radio" name="cond_kidney" value="No" checked /> No</label>
+                  <label><input type="radio" name="cond_kidney" value="Yes" /> Yes</label>
+                  <label><input type="radio" name="cond_kidney" value="Not Sure" /> Not sure</label>
+                </div>
+              </div>
+
+              <div class="cond-box">
+                <span>🧠 Thyroid or Endocrine Disorders</span>
+                <div class="toggle-tri-state">
+                  <label><input type="radio" name="cond_thyroid" value="No" checked /> No</label>
+                  <label><input type="radio" name="cond_thyroid" value="Yes" /> Yes</label>
+                  <label><input type="radio" name="cond_thyroid" value="Not Sure" /> Not sure</label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 4: PREVIOUS MEDICAL HISTORY & SURGERIES -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">4. Previous Surgeries & Hospitalizations</h3>
+            
+            <div class="form-group">
+              <label>Have you ever had major surgeries or hospitalizations?</label>
+              <div style="display: flex; gap: 16px; margin-top: 6px;">
+                <label><input type="radio" name="has_surgeries" value="no" checked onchange="toggleSurgeryBox(false)" /> No surgeries</label>
+                <label><input type="radio" name="has_surgeries" value="yes" onchange="toggleSurgeryBox(true)" /> Yes, I had surgery/hospitalization</label>
+              </div>
+            </div>
+
+            <!-- Conditional Surgery Details Box -->
+            <div id="surgery-details-box" class="conditional-box" style="display: none;">
+              <h4 style="font-size: 0.9rem; margin-bottom: 8px; color: var(--primary);">🔪 Surgery & Hospitalization Details:</h4>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Type / Procedure Name</label>
+                  <input type="text" id="mh-surg-type" placeholder="e.g. Appendectomy, Knee Arthroscopy, Gallbladder" />
+                </div>
+                <div class="form-group">
+                  <label>Approximate Date / Year</label>
+                  <input type="text" id="mh-surg-date" placeholder="e.g. March 2021" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Hospital & Doctor</label>
+                  <input type="text" id="mh-surg-hospital" placeholder="e.g. Civil Hospital Bathinda" />
+                </div>
+                <div class="form-group">
+                  <label>Outcome / Complications</label>
+                  <input type="text" id="mh-surg-outcome" placeholder="e.g. Full recovery, no complications" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 5: CURRENT MEDICATIONS -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">5. Current Medications & Supplements</h3>
+            
+            <div class="form-group">
+              <label>Are you currently taking any prescription medicines or vitamins?</label>
+              <div style="display: flex; gap: 16px; margin-top: 6px;">
+                <label><input type="radio" name="has_meds" value="no" checked onchange="toggleMedsBox(false)" /> No current medicines</label>
+                <label><input type="radio" name="has_meds" value="yes" onchange="toggleMedsBox(true)" /> Yes, currently taking medicines</label>
+              </div>
+            </div>
+
+            <!-- Conditional Medications Details Box -->
+            <div id="meds-details-box" class="conditional-box" style="display: none;">
+              <h4 style="font-size: 0.9rem; margin-bottom: 8px; color: var(--primary);">💊 Medication List:</h4>
+              <div class="form-group">
+                <label>List your medicines (Name, Dosage & Frequency)</label>
+                <textarea id="mh-meds-list" rows="2" placeholder="e.g. Metformin 500mg (Twice daily), Telmisartan 40mg (Once morning), Vitamin D3 (Weekly)"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 6: ALLERGIES -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">6. Known Allergies</h3>
+            
+            <div class="form-group">
+              <label>Do you have any known allergies to drugs, foods, or latex?</label>
+              <div style="display: flex; gap: 16px; margin-top: 6px;">
+                <label><input type="radio" name="has_allergies" value="no" checked onchange="toggleAllergiesBox(false)" /> No known allergies</label>
+                <label><input type="radio" name="has_allergies" value="yes" onchange="toggleAllergiesBox(true)" /> Yes, I have allergies</label>
+              </div>
+            </div>
+
+            <!-- Conditional Allergy Details Box -->
+            <div id="allergies-details-box" class="conditional-box" style="display: none;">
+              <h4 style="font-size: 0.9rem; margin-bottom: 8px; color: var(--danger);">⚠️ Allergy Details:</h4>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Medicine Allergies</label>
+                  <input type="text" id="mh-alg-meds" placeholder="e.g. Penicillin, Sulfa drugs, Aspirin" />
+                </div>
+                <div class="form-group">
+                  <label>Food / Environmental Allergies</label>
+                  <input type="text" id="mh-alg-food" placeholder="e.g. Peanuts, Shellfish, Dust mites" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 7: FAMILY MEDICAL HISTORY -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">7. Family Medical History</h3>
+            <p class="text-sub mb-2">Check any conditions present in your parents or siblings:</p>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+              <label><input type="checkbox" id="fam-diabetes" /> Family Diabetes</label>
+              <label><input type="checkbox" id="fam-heart" /> Family Heart Disease</label>
+              <label><input type="checkbox" id="fam-bp" /> Family High Blood Pressure</label>
+              <label><input type="checkbox" id="fam-cancer" /> Family Cancer History</label>
+              <label><input type="checkbox" id="fam-stroke" /> Family Stroke History</label>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 8: LIFESTYLE -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">8. Lifestyle & Habits</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Tobacco / Smoking</label>
+                <select id="mh-tobacco">
+                  <option value="Non-smoker">Non-smoker</option>
+                  <option value="Occasional">Occasional</option>
+                  <option value="Regular Smoker">Regular Smoker</option>
+                  <option value="Ex-smoker">Ex-smoker</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Alcohol Consumption</label>
+                <select id="mh-alcohol">
+                  <option value="None">None</option>
+                  <option value="Social / Occasional">Social / Occasional</option>
+                  <option value="Regular">Regular</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Physical Activity</label>
+                <select id="mh-activity">
+                  <option value="Moderate Exercise">Moderate Exercise (3x/week)</option>
+                  <option value="Sedentary">Sedentary (Low activity)</option>
+                  <option value="Active Athlete">Active / Athlete</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 9: PREVIOUS REPORTS & DOCUMENT UPLOAD -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">9. Medical Reports & Document Attachments (PDF / JPG / PNG)</h3>
+            <p class="text-sub mb-2">Upload blood test reports, X-Rays, MRI scans, prescriptions, or discharge summaries:</p>
+            
+            <div class="drop-zone" id="mh-report-drop-zone" onclick="document.getElementById('mh-report-file-input').click()">
+              <span class="upload-icon">📄</span>
+              <p><strong>Click to browse or Drag & Drop Medical Files</strong></p>
+              <small>Supports PDF, JPG, PNG files up to 15 MB</small>
+              <input type="file" id="mh-report-file-input" multiple accept="image/*,.pdf" style="display: none;" onchange="handleMhFileUpload(event)" />
+            </div>
+
+            <div id="mh-files-list" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 10: PATIENT SAFETY EMERGENCY SCREENING -->
+          <div class="form-section-block safety-screening-card">
+            <h3 class="form-section-title" style="color: var(--danger);">10. Critical Patient-Safety Screening</h3>
+            <p style="font-size: 0.85rem; color: #991b1b; margin-bottom: 12px;">
+              ⚠️ Please answer honestly. If you are experiencing emergency symptoms, our system will immediately route you to 24/7 Emergency Care instead of a routine appointment.
+            </p>
+
+            <div class="safety-questions-list">
+              <label class="safety-item">
+                <input type="checkbox" id="safe-chest-pain" onchange="checkEmergencyRedAlert()" />
+                <span>🚨 Are you currently experiencing acute crushing chest pain or left arm numbness?</span>
+              </label>
+
+              <label class="safety-item">
+                <input type="checkbox" id="safe-breath" onchange="checkEmergencyRedAlert()" />
+                <span>🚨 Are you experiencing severe difficulty breathing or gasping for air?</span>
+              </label>
+
+              <label class="safety-item">
+                <input type="checkbox" id="safe-syncope" onchange="checkEmergencyRedAlert()" />
+                <span>🚨 Have you lost consciousness or fainted recently?</span>
+              </label>
+
+              <label class="safety-item">
+                <input type="checkbox" id="safe-weakness" onchange="checkEmergencyRedAlert()" />
+                <span>🚨 Are you experiencing sudden face drooping, arm weakness, or difficulty speaking (stroke signs)?</span>
+              </label>
+            </div>
+
+            <div id="emergency-alert-banner" style="display: none; background: #fee2e2; border: 2px solid #ef4444; border-radius: var(--radius-md); padding: 14px; margin-top: 12px; text-align: center;">
+              <h4 style="color: #b91c1c; margin-bottom: 4px;">🚨 EMERGENCY SAFETY WARNING DETECTED!</h4>
+              <p style="font-size: 0.85rem; color: #7f1d1d; margin-bottom: 10px;">Your symptoms indicate an acute medical emergency. Please do not wait for a routine appointment.</p>
+              <button type="button" class="btn sos-btn pulse" onclick="openSosModal()" style="display: inline-flex;">
+                🚨 Dispatch Emergency SOS / Call 108 Immediately
+              </button>
+            </div>
+          </div>
+
+          <hr class="form-divider" />
+
+          <!-- SECTION 11: TREATMENT PREFERENCES & MEDICAL TOURISM -->
+          <div class="form-section-block">
+            <h3 class="form-section-title">11. Treatment Preferences & Medical Tourism Planning</h3>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Preferred Destination City *</label>
+                <select id="mh-pref-city">
+                  <option value="Bathinda">Bathinda, Punjab</option>
+                  <option value="Delhi">Delhi / NCR</option>
+                  <option value="Mumbai">Mumbai, Maharashtra</option>
+                  <option value="Chandigarh">Chandigarh</option>
+                  <option value="Ludhiana">Ludhiana, Punjab</option>
+                  <option value="Amritsar">Amritsar, Punjab</option>
+                  <option value="Mohali">Mohali, Punjab</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Expected Travel Timeframe</label>
+                <select id="mh-timeframe">
+                  <option value="Immediate (Within 48 hours)">Immediate (Within 48 hours)</option>
+                  <option value="This Week (Within 7 days)">This Week (Within 7 days)</option>
+                  <option value="Next 2-4 Weeks">Next 2-4 Weeks</option>
+                  <option value="Planning for next month">Planning for next month</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label>Do you need Hotel & Accommodation assistance near hospital?</label>
+                <select id="mh-need-hotel">
+                  <option value="Yes">Yes, show nearby patient-friendly hotels</option>
+                  <option value="No">No, I have my own accommodation</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Will someone accompany you?</label>
+                <select id="mh-accompany">
+                  <option value="Yes (1-2 family members)">Yes (1-2 family members)</option>
+                  <option value="Traveling Alone">Traveling Alone</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- PRIVACY & CONSENT AGREEMENT -->
+          <div style="background: hsl(210, 20%, 96%); padding: 14px; border-radius: var(--radius-md); margin-top: 10px;">
+            <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 0.85rem;">
+              <input type="checkbox" id="mh-consent" required style="margin-top: 3px;" />
+              <span>
+                <strong>Confidentiality & Privacy Agreement:</strong> I certify that the information provided is accurate. I consent to MediPassage transmitting this medical intake record to verified doctors and accredited hospitals under HIPAA / ABDM standards.
+              </span>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg full-width mt-4">
+            💾 Save Complete Medical Intake & Match Doctors / Hotels
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 8. HOTELS & ACCOMMODATION NEAR SELECTED HOSPITAL VIEW -->
+    <section id="view-hotels" class="view-section">
+      <div class="section-header">
+        <div>
+          <h2>🏨 Hotels & Patient Recovery Stays Near <span id="hotel-city-title" class="highlight-text">Delhi / NCR</span> Hospitals</h2>
+          <p class="section-sub">Patient-friendly accommodations, guest houses, and recovery apartments with medical amenities near major hospitals.</p>
+        </div>
+      </div>
+
+      <!-- Hotel Filter Pills -->
+      <div class="doctor-filter-bar mb-4">
+        <div class="filter-pills-row">
+          <button id="hotel-filter-all" class="g-filter-btn active" onclick="filterHotelsList('all')">All Accommodations</button>
+          <button id="hotel-filter-near" class="g-filter-btn" onclick="filterHotelsList('near')">📍 Nearest (&lt; 500m to hospital)</button>
+          <button id="hotel-filter-wheelchair" class="g-filter-btn" onclick="filterHotelsList('wheelchair')">♿ Wheelchair & Elevator</button>
+          <button id="hotel-filter-kitchen" class="g-filter-btn" onclick="filterHotelsList('kitchen')">🍳 Patient Kitchen</button>
+          <button id="hotel-filter-budget" class="g-filter-btn" onclick="filterHotelsList('budget')">💵 Budget (&lt; ₹2,500 / night)</button>
+        </div>
+      </div>
+
+      <!-- Hotel Grid -->
+      <div id="hotels-grid" class="cards-grid">
+        <!-- Dynamically populated by JavaScript -->
+      </div>
+    </section>
+    <section id="view-health" class="view-section">
+      <div class="health-layout">
+        <!-- Profile Column -->
+        <div class="health-col">
+          <div class="card p-6">
+            <h3>👤 Patient Medical Profile</h3>
+            <p class="text-sub">Confidential profile details used for doctor consultations and emergency response.</p>
+
+            <form id="health-profile-form" onsubmit="saveHealthProfile(event)" class="form-grid">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Blood Group</label>
+                  <input type="text" id="prof-blood" placeholder="O+, A+, B+, etc." value="O+" />
+                </div>
+                <div class="form-group">
+                  <label>Date of Birth</label>
+                  <input type="date" id="prof-dob" value="1992-05-14" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Sex</label>
+                  <input type="text" id="prof-sex" placeholder="Male / Female / Other" value="Male" />
+                </div>
+                <div class="form-group">
+                  <label>Weight (kg)</label>
+                  <input type="number" id="prof-weight" value="74" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Emergency Contact Name</label>
+                <input type="text" id="prof-em-name" placeholder="Contact person name" value="Harpreet Kaur" />
+              </div>
+              <div class="form-group">
+                <label>Emergency Contact Phone</label>
+                <input type="tel" id="prof-em-phone" placeholder="+91 98765 43210" value="+91 98721 55667" />
+              </div>
+              <div class="form-group">
+                <label>Existing Medical Conditions</label>
+                <textarea id="prof-conditions" rows="2" placeholder="E.g. Hypertension, Mild Asthma">Mild Hypertension</textarea>
+              </div>
+              <div class="form-group">
+                <label>Known Drug / Food Allergies</label>
+                <textarea id="prof-allergies" rows="2" placeholder="E.g. Penicillin, Sulfa drugs">None</textarea>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save Profile Details</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Reports & AI Analyzer Column -->
+        <div class="health-col">
+          <!-- AI Report Biomarker Analyzer Box -->
+          <div class="card p-6 ai-report-card">
+            <div class="ai-report-header">
+              <div>
+                <span class="badge-ai">🔬 High-Accuracy OCR & Biomarker Parser</span>
+                <h3>AI Lab Report Image Word Reader</h3>
+                <p class="text-sub">Upload medical lab reports (Blood, Lipid, Kidney, Liver, Sugar). Our AI performs real OCR on every word, extracts values, and computes <strong>HIGH / LOW / NORMAL</strong> analysis with clinical guidance.</p>
+              </div>
+            </div>
+
+            <!-- Upload & Scan Controls -->
+            <div class="upload-zone" id="report-drop-zone">
+              <input type="file" id="report-file-input" accept="image/*,application/pdf" onchange="handleReportFileUpload(event)" style="display: none;" />
+              <div class="upload-icon">📄</div>
+              <h4>Upload Medical Lab Report (Image / Photo)</h4>
+              <p>Supports PNG, JPG, JPEG, WebP. Real AI OCR extracts all text & biomarkers.</p>
+              <div class="upload-btn-row">
+                <button class="btn btn-secondary" onclick="document.getElementById('report-file-input').click()">📷 Choose Report Photo</button>
+                <button class="btn btn-primary" onclick="loadSampleReportAnalysis()">⚡ Scan Comprehensive Blood & Lipid Panel</button>
+              </div>
+            </div>
+
+            <!-- Uploaded Image Preview & Scanning Laser Line -->
+            <div id="report-preview-container" style="display: none; margin-top: 14px; position: relative; text-align: center;">
+              <div class="scan-image-wrapper">
+                <img id="report-preview-img" style="max-height: 260px; max-width: 100%; border-radius: var(--radius-md); border: 1px solid var(--border); box-shadow: var(--shadow-sm);" />
+                <div id="scanner-laser-line" class="scanner-laser" style="display: none;"></div>
+              </div>
+              
+              <div id="ocr-progress-bar-box" style="margin-top: 10px; display: none;">
+                <div style="font-size: 0.82rem; font-weight: 700; color: var(--primary);" id="ocr-status-text">AI Reading words from report image...</div>
+                <div class="call-progress-bar" style="margin-top: 6px;">
+                  <div id="ocr-progress-fill" class="call-progress-fill" style="width: 10%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Analysis Display -->
+            <div id="ai-biomarker-results" class="biomarker-analysis-output" style="display: none;">
+              <!-- Generated dynamically -->
+            </div>
+          </div>
+
+          <!-- Uploaded Medical Reports History -->
+          <div class="card p-6 mt-6">
+            <h3>📁 My Saved Reports</h3>
+            <div id="saved-reports-list" class="reports-history-list">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. ADMIN PANEL WITH SIDEBAR -->
+    <section id="view-admin" class="view-section">
+      <!-- Admin Login Gate -->
+      <div id="admin-login-gate" class="admin-login-gate">
+        <div class="admin-login-box">
+          <div class="admin-login-logo">&#x1F6E1;&#xFE0F;</div>
+          <h2>MediPassage Admin Panel</h2>
+          <p class="text-sub">Secure access for authorized administrators only</p>
+          <form id="admin-login-form" onsubmit="handleAdminLogin(event)" class="form-grid mt-4">
+            <div class="form-group"><label>Admin Username</label><input type="text" id="admin-login-user" placeholder="e.g. admin" value="admin" /></div>
+            <div class="form-group"><label>Admin Password</label><input type="password" id="admin-login-pass" placeholder="Enter admin password" value="admin123" /></div>
+            <div style="font-size:0.8rem;color:var(--text-muted);margin-top:-4px;">Demo credentials: <strong>admin</strong> / <strong>admin123</strong></div>
+            <button type="submit" class="btn btn-primary btn-lg full-width mt-2">&#x1F510; Access Admin Dashboard</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Admin Full Panel (shown after login) -->
+      <div id="admin-panel-shell" class="admin-panel-shell" style="display:none;">
+
+        <!-- Sidebar -->
+        <aside class="admin-sidebar" id="admin-sidebar">
+          <div class="admin-sidebar-brand">
+            <span class="admin-sidebar-logo">&#x1F6E1;&#xFE0F;</span>
+            <div class="admin-sidebar-title-wrap"><span class="admin-sidebar-title">MediPassage</span><small class="admin-sidebar-sub">Admin Panel</small></div>
+            <button class="admin-sidebar-collapse-btn" onclick="toggleAdminSidebar()" title="Collapse">&#x25C0;</button>
+          </div>
+          <div class="admin-role-badge">
+            <span class="role-pill super-admin">&#x2B50; Super Admin</span>
+            <span class="admin-user-name" id="admin-current-user">admin</span>
+          </div>
+          <nav class="admin-sidebar-nav">
+            <a class="admin-nav-item active" onclick="switchAdminModule('dashboard')" data-module="dashboard"><span class="admin-nav-icon">&#x1F4CA;</span><span class="admin-nav-label">Dashboard</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('doctors')" data-module="doctors"><span class="admin-nav-icon">&#x1F9D1;&#x200D;&#x2695;&#xFE0F;</span><span class="admin-nav-label">Doctors</span><span class="admin-nav-badge" id="snb-doctors">0</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('hospitals')" data-module="hospitals"><span class="admin-nav-icon">&#x1F3E5;</span><span class="admin-nav-label">Hospitals</span><span class="admin-nav-badge" id="snb-hospitals">0</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('patients')" data-module="patients"><span class="admin-nav-icon">&#x1F464;</span><span class="admin-nav-label">Patients</span><span class="admin-nav-badge" id="snb-patients">0</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('appointments')" data-module="appointments"><span class="admin-nav-icon">&#x1F4C5;</span><span class="admin-nav-label">Appointments</span><span class="admin-nav-badge" id="snb-appointments">0</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('sos')" data-module="sos"><span class="admin-nav-icon">&#x1F6A8;</span><span class="admin-nav-label">Emergency SOS</span><span class="admin-nav-badge danger-badge" id="snb-sos">0</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('treatments')" data-module="treatments"><span class="admin-nav-icon">&#x1F48A;</span><span class="admin-nav-label">Treatments</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('places')" data-module="places"><span class="admin-nav-icon">&#x1F5FA;&#xFE0F;</span><span class="admin-nav-label">Google Places</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('ai-center')" data-module="ai-center"><span class="admin-nav-icon">&#x1F916;</span><span class="admin-nav-label">AI Control Center</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('ocr')" data-module="ocr"><span class="admin-nav-icon">&#x1F52C;</span><span class="admin-nav-label">Lab Reports / OCR</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('reviews')" data-module="reviews"><span class="admin-nav-icon">&#x2B50;</span><span class="admin-nav-label">Reviews &amp; Complaints</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('notifications')" data-module="notifications"><span class="admin-nav-icon">&#x1F514;</span><span class="admin-nav-label">Notifications</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('analytics')" data-module="analytics"><span class="admin-nav-icon">&#x1F4C8;</span><span class="admin-nav-label">Analytics</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('roles')" data-module="roles"><span class="admin-nav-icon">&#x1F465;</span><span class="admin-nav-label">Users &amp; Roles</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('settings')" data-module="settings"><span class="admin-nav-icon">&#x2699;&#xFE0F;</span><span class="admin-nav-label">System Settings</span></a>
+            <a class="admin-nav-item" onclick="switchAdminModule('audit')" data-module="audit"><span class="admin-nav-icon">&#x1F510;</span><span class="admin-nav-label">Audit Logs</span></a>
+          </nav>
+          <div class="admin-sidebar-footer">
+            <button class="btn btn-sm btn-outline full-width" onclick="handleAdminLogout()">&#x1F6AA; Logout</button>
+          </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="admin-main-content" id="admin-main-content">
+          <div class="admin-topbar">
+            <div class="admin-topbar-left">
+              <button class="admin-sidebar-mobile-btn" onclick="toggleAdminSidebar()">&#x2630;</button>
+              <h3 id="admin-topbar-title">&#x1F4CA; Dashboard</h3>
+            </div>
+            <div class="admin-topbar-right">
+              <span class="admin-system-status">&#x1F7E2; System Online</span>
+              <button class="btn btn-sm btn-outline" onclick="renderAdminDashboard(); showAdminToast('Data refreshed!')">&#x1F504; Refresh</button>
+              <button class="btn btn-sm btn-primary" onclick="openDoctorRegModal()">+ Add Doctor</button>
+            </div>
+          </div>
+
+          <!-- DASHBOARD -->
+          <div id="amod-dashboard" class="admin-module active">
+            <div class="admin-kpi-grid">
+              <div class="admin-kpi-card blue"><div class="kpi-icon">&#x1F464;</div><div class="kpi-info"><div class="kpi-number" id="kpi-patients">0</div><div class="kpi-label">Total Patients</div></div></div>
+              <div class="admin-kpi-card green"><div class="kpi-icon">&#x1F9D1;&#x200D;&#x2695;&#xFE0F;</div><div class="kpi-info"><div class="kpi-number" id="kpi-doctors">0</div><div class="kpi-label">Registered Doctors</div></div></div>
+              <div class="admin-kpi-card purple"><div class="kpi-icon">&#x1F3E5;</div><div class="kpi-info"><div class="kpi-number" id="kpi-hospitals">0</div><div class="kpi-label">Hospitals</div></div></div>
+              <div class="admin-kpi-card orange"><div class="kpi-icon">&#x1F4C5;</div><div class="kpi-info"><div class="kpi-number" id="kpi-appointments">0</div><div class="kpi-label">Consultations</div></div></div>
+              <div class="admin-kpi-card red"><div class="kpi-icon">&#x1F6A8;</div><div class="kpi-info"><div class="kpi-number" id="kpi-sos">0</div><div class="kpi-label">Active SOS Alerts</div></div></div>
+              <div class="admin-kpi-card cyan"><div class="kpi-icon">&#x1F48A;</div><div class="kpi-info"><div class="kpi-number" id="kpi-treatments">0</div><div class="kpi-label">Treatments Listed</div></div></div>
+              <div class="admin-kpi-card yellow"><div class="kpi-icon">&#x1F52C;</div><div class="kpi-info"><div class="kpi-number" id="kpi-reports">0</div><div class="kpi-label">Lab Reports Scanned</div></div></div>
+              <div class="admin-kpi-card teal"><div class="kpi-icon">&#x1F916;</div><div class="kpi-info"><div class="kpi-number" id="kpi-ai-req">16</div><div class="kpi-label">AI Triage Requests</div></div></div>
+            </div>
+            <div class="admin-row-2col mt-6">
+              <div class="admin-card">
+                <div class="admin-card-header">&#x1F310; API &amp; System Status</div>
+                <div class="admin-card-body">
+                  <div class="api-status-row"><span class="status-dot green"></span><strong>Google Places API</strong><span class="api-key-mini">AIzaSyCZt...seI</span><span class="status-label online">Connected</span></div>
+                  <div class="api-status-row"><span class="status-dot green"></span><strong>Gemini Flash Triage AI</strong><span class="api-key-mini">AQ.Ab8RN6JG...</span><span class="status-label online">Active</span></div>
+                  <div class="api-status-row"><span class="status-dot green"></span><strong>Gemini Flash Lab AI</strong><span class="api-key-mini">AQ.Ab8RN6Ii...</span><span class="status-label online">Active</span></div>
+                  <div class="api-status-row"><span class="status-dot green"></span><strong>OCR.space Engine</strong><span class="api-key-mini">K86844370688957</span><span class="status-label online">Connected</span></div>
+                  <div class="api-status-row"><span class="status-dot green"></span><strong>2nd Opinion AI</strong><span class="api-key-mini">2b478fdb...</span><span class="status-label online">Active</span></div>
+                  <div class="api-status-row"><span class="status-dot green"></span><strong>OpenStreetMap / Leaflet</strong><span class="api-key-mini">Free CDN</span><span class="status-label online">Connected</span></div>
+                </div>
+              </div>
+              <div class="admin-card">
+                <div class="admin-card-header">&#x26A1; Recent Activity</div>
+                <div class="admin-card-body" id="dash-recent-activity">
+                  <div class="activity-item"><span class="act-icon">&#x1F9D1;&#x200D;&#x2695;&#xFE0F;</span><span>New doctor registered</span><span class="act-time">Just now</span></div>
+                  <div class="activity-item"><span class="act-icon">&#x1F6A8;</span><span>SOS alert triggered</span><span class="act-time">2 min ago</span></div>
+                  <div class="activity-item"><span class="act-icon">&#x1F52C;</span><span>Lab report scanned via OCR</span><span class="act-time">5 min ago</span></div>
+                  <div class="activity-item"><span class="act-icon">&#x1F916;</span><span>AI Triage response generated</span><span class="act-time">8 min ago</span></div>
+                  <div class="activity-item"><span class="act-icon">&#x1F4C5;</span><span>Appointment confirmed</span><span class="act-time">12 min ago</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="admin-card mt-4">
+              <div class="admin-card-header">&#x26A1; Quick Actions</div>
+              <div class="admin-card-body">
+                <div class="quick-actions-grid">
+                  <button class="quick-action-btn" onclick="openDoctorRegModal()">&#x1F9D1;&#x200D;&#x2695;&#xFE0F; Add Doctor</button>
+                  <button class="quick-action-btn" onclick="openHospitalRegModal()">&#x1F3E5; Add Hospital</button>
+                  <button class="quick-action-btn" onclick="switchAdminModule('sos')">&#x1F6A8; SOS Alerts</button>
+                  <button class="quick-action-btn" onclick="exportDatabaseJson()">&#x1F4BE; Export DB</button>
+                  <button class="quick-action-btn" onclick="switchAdminModule('analytics')">&#x1F4C8; Analytics</button>
+                  <button class="quick-action-btn" onclick="switchAdminModule('ai-center')">&#x1F916; AI Control</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- DOCTORS -->
+          <div id="amod-doctors" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F9D1;&#x200D;&#x2695;&#xFE0F; Doctor Management</h3><button class="btn btn-primary btn-sm" onclick="openDoctorRegModal()">+ Add Doctor</button></div>
+            <div class="admin-filter-bar">
+              <input type="text" id="adm-doc-search" placeholder="Search by name, specialty, clinic..." oninput="renderAdminDoctorsTable()" class="admin-search-input" />
+              <select id="adm-doc-status-filter" onchange="renderAdminDoctorsTable()" class="admin-filter-select"><option value="all">All Status</option><option value="active">Active</option><option value="pending">Pending</option></select>
+            </div>
+            <div class="admin-table-wrapper">
+              <table class="admin-table"><thead><tr><th>#</th><th>Doctor</th><th>Specialty</th><th>Clinic</th><th>City</th><th>Phone</th><th>Fee</th><th>Status</th><th>Actions</th></tr></thead><tbody id="admin-doctors-tbody"></tbody></table>
+            </div>
+          </div>
+
+          <!-- HOSPITALS -->
+          <div id="amod-hospitals" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F3E5; Hospital Management</h3><button class="btn btn-primary btn-sm" onclick="openHospitalRegModal()">+ Add Hospital</button></div>
+            <div class="admin-filter-bar">
+              <input type="text" id="adm-hosp-search" placeholder="Search hospitals..." oninput="renderAdminHospitalsTable()" class="admin-search-input" />
+            </div>
+            <div class="admin-table-wrapper">
+              <table class="admin-table"><thead><tr><th>#</th><th>Hospital</th><th>City</th><th>Beds</th><th>Accreditations</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead><tbody id="admin-hospitals-tbody"></tbody></table>
+            </div>
+          </div>
+
+          <!-- PATIENTS -->
+          <div id="amod-patients" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F464; Patient Management</h3></div>
+            <div id="admin-patients-list" class="admin-cards-list">
+              <div class="empty-state"><div class="empty-icon">&#x1F464;</div><p>Patients who sign in appear here.</p></div>
+            </div>
+          </div>
+
+          <!-- APPOINTMENTS -->
+          <div id="amod-appointments" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F4C5; Appointment Management</h3></div>
+            <div class="admin-filter-bar">
+              <select id="adm-appt-filter" onchange="renderAdminAppointmentsTable()" class="admin-filter-select"><option value="all">All Appointments</option><option value="confirmed">Confirmed</option><option value="pending">Pending</option><option value="cancelled">Cancelled</option></select>
+            </div>
+            <div class="admin-table-wrapper">
+              <table class="admin-table"><thead><tr><th>#</th><th>Patient</th><th>Doctor</th><th>Specialty</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody id="admin-appt-tbody"></tbody></table>
+            </div>
+          </div>
+
+          <!-- SOS -->
+          <div id="amod-sos" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F6A8; Emergency SOS Control Center</h3></div>
+            <div class="sos-live-banner"><span class="sos-pulse-dot"></span><strong>Live SOS Monitoring Active</strong></div>
+            <div id="admin-sos-list" class="admin-cards-list"></div>
+          </div>
+
+          <!-- TREATMENTS -->
+          <div id="amod-treatments" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F48A; Treatment Management</h3><button class="btn btn-primary btn-sm" onclick="openTreatmentRegModal()">+ Add Treatment</button></div>
+            <div class="admin-table-wrapper">
+              <table class="admin-table"><thead><tr><th>#</th><th>Treatment</th><th>Specialty</th><th>Price (INR)</th><th>Stay</th><th>Recovery</th><th>Status</th><th>Actions</th></tr></thead><tbody id="admin-treatments-tbody"></tbody></table>
+            </div>
+          </div>
+
+          <!-- GOOGLE PLACES -->
+          <div id="amod-places" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F5FA;&#xFE0F; Google Places Management</h3></div>
+            <div class="admin-row-2col">
+              <div class="admin-card">
+                <div class="admin-card-header">API Configuration</div>
+                <div class="admin-card-body form-grid">
+                  <div class="form-group"><label>Google Places API Key</label><input type="text" value="AIzaSyCZt-1O6D3H5p1-ivKSXG3lk5SBcrCbseI" class="admin-input" readonly /></div>
+                  <div class="form-group"><label>Active City</label><input type="text" id="places-active-city" value="Bathinda" class="admin-input" /></div>
+                  <div class="form-group"><label>Map Provider</label><select class="admin-input"><option selected>Google Places API</option><option>OpenStreetMap (Free)</option></select></div>
+                  <button class="btn btn-primary btn-sm" onclick="showAdminToast('Google Places refreshed!')">Refresh Places Data</button>
+                </div>
+              </div>
+              <div class="admin-card">
+                <div class="admin-card-header">API Usage Monitor</div>
+                <div class="admin-card-body">
+                  <div class="api-usage-row"><span>Doctor Searches Today</span><strong>12</strong></div>
+                  <div class="api-usage-row"><span>Hotel Searches Today</span><strong>6</strong></div>
+                  <div class="api-usage-row"><span>Map Renders Today</span><strong>24</strong></div>
+                  <div class="api-status-row mt-2"><span class="status-dot green"></span><strong>Google Places API</strong><span class="status-label online">Connected</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI CONTROL CENTER -->
+          <div id="amod-ai-center" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F916; AI Control Center</h3></div>
+            <div class="admin-row-2col">
+              <div class="admin-card">
+                <div class="admin-card-header">AI Engine Configuration</div>
+                <div class="admin-card-body form-grid">
+                  <div class="form-group"><label>Triage AI Engine</label><select class="admin-input"><option selected>Gemini Flash (gemini-3.6-flash)</option><option>OpenAI GPT-4o</option></select></div>
+                  <div class="form-group"><label>Triage API Key</label><input type="password" class="admin-input" value="••••••••••••••••" data-key-field="triage" /></div>
+                  <div class="form-group"><label>Lab Report API Key</label><input type="password" class="admin-input" value="••••••••••••••••" data-key-field="lab" /></div>
+                  <div class="form-group"><label>OCR.space API Key</label><input type="password" class="admin-input" value="K86844370688957" /></div>
+                  <div class="form-group"><label>2nd Opinion API Key</label><input type="password" class="admin-input" value="2b478fdb93b394d90fdc80605fbe13f5" /></div>
+                  <div class="form-group"><label>Enable AI Modules</label>
+                    <div class="admin-toggle-row"><label class="admin-toggle-label">AI Symptom Triage</label><input type="checkbox" checked class="admin-toggle" /></div>
+                    <div class="admin-toggle-row"><label class="admin-toggle-label">Lab Report Evaluator</label><input type="checkbox" checked class="admin-toggle" /></div>
+                    <div class="admin-toggle-row"><label class="admin-toggle-label">2nd Opinion AI</label><input type="checkbox" checked class="admin-toggle" /></div>
+                  </div>
+                  <button class="btn btn-primary btn-sm" onclick="showAdminToast('AI configuration saved!')">Save AI Config</button>
+                </div>
+              </div>
+              <div class="admin-card">
+                <div class="admin-card-header">AI Usage Statistics</div>
+                <div class="admin-card-body">
+                  <div class="api-usage-row"><span>Triage Requests Today</span><strong id="ai-triage-count">8</strong></div>
+                  <div class="api-usage-row"><span>Lab Report Scans Today</span><strong id="ai-ocr-count">3</strong></div>
+                  <div class="api-usage-row"><span>2nd Opinion Queries</span><strong id="ai-opinion-count">5</strong></div>
+                  <div class="api-usage-row"><span>AI Errors Today</span><strong style="color:var(--danger)">0</strong></div>
+                  <div class="admin-card-header mt-4">AI Disclaimer</div>
+                  <textarea class="admin-input mt-2" rows="3" style="font-size:0.8rem">This AI analysis is for informational purposes only and does not constitute medical advice. Always consult a qualified physician.</textarea>
+                  <button class="btn btn-sm btn-outline mt-2 full-width" onclick="showAdminToast('Disclaimer updated!')">Update Disclaimer</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LAB REPORTS / OCR -->
+          <div id="amod-ocr" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F52C; Lab Reports &amp; OCR</h3></div>
+            <div class="admin-kpi-grid" style="grid-template-columns: repeat(4,1fr)">
+              <div class="admin-kpi-card green"><div class="kpi-icon">&#x1F4C4;</div><div class="kpi-info"><div class="kpi-number" id="ocr-total">0</div><div class="kpi-label">Reports Uploaded</div></div></div>
+              <div class="admin-kpi-card blue"><div class="kpi-icon">&#x2705;</div><div class="kpi-info"><div class="kpi-number" id="ocr-success">0</div><div class="kpi-label">Successful Scans</div></div></div>
+              <div class="admin-kpi-card red"><div class="kpi-icon">&#x274C;</div><div class="kpi-info"><div class="kpi-number">0</div><div class="kpi-label">Failed Scans</div></div></div>
+              <div class="admin-kpi-card orange"><div class="kpi-icon">&#x1F9EA;</div><div class="kpi-info"><div class="kpi-number" id="ocr-biomarkers">0</div><div class="kpi-label">Biomarkers Extracted</div></div></div>
+            </div>
+            <div class="admin-card mt-4"><div class="admin-card-header">Report History</div>
+              <div class="admin-card-body" id="admin-reports-history"><div class="empty-state"><div class="empty-icon">&#x1F52C;</div><p>No lab reports scanned yet.</p></div></div>
+            </div>
+          </div>
+
+          <!-- REVIEWS -->
+          <div id="amod-reviews" class="admin-module">
+            <div class="admin-module-header"><h3>&#x2B50; Reviews &amp; Complaints</h3></div>
+            <div class="admin-card"><div class="admin-card-body"><div class="empty-state"><div class="empty-icon">&#x2B50;</div><p>No reviews submitted yet.</p></div></div></div>
+          </div>
+
+          <!-- NOTIFICATIONS -->
+          <div id="amod-notifications" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F514; Send Notifications</h3></div>
+            <div class="admin-card">
+              <div class="admin-card-body form-grid">
+                <div class="form-group"><label>Notification Type</label><select class="admin-input"><option>Appointment Reminder</option><option>Doctor Approval</option><option>Emergency Alert</option><option>System Announcement</option><option>Maintenance Alert</option></select></div>
+                <div class="form-group"><label>Target Audience</label><select class="admin-input"><option>All Patients</option><option>All Doctors</option><option>All Users</option></select></div>
+                <div class="form-group"><label>Notification Title</label><input type="text" class="admin-input" placeholder="e.g. System maintenance tonight at 2 AM" /></div>
+                <div class="form-group"><label>Message Body</label><textarea class="admin-input" rows="3" placeholder="Enter the notification message..."></textarea></div>
+                <button class="btn btn-primary" onclick="showAdminToast('Notification sent to all users!')">Send Notification</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ANALYTICS -->
+          <div id="amod-analytics" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F4C8; Analytics &amp; Reports</h3></div>
+            <div class="admin-kpi-grid">
+              <div class="admin-kpi-card blue"><div class="kpi-icon">&#x1F3D9;&#xFE0F;</div><div class="kpi-info"><div class="kpi-number">Bathinda</div><div class="kpi-label">Top Searched City</div></div></div>
+              <div class="admin-kpi-card green"><div class="kpi-icon">&#x1F441;&#xFE0F;</div><div class="kpi-info"><div class="kpi-number">Eye Doctor</div><div class="kpi-label">Top Specialty</div></div></div>
+              <div class="admin-kpi-card purple"><div class="kpi-icon">&#x1F916;</div><div class="kpi-info"><div class="kpi-number">16</div><div class="kpi-label">AI Requests Today</div></div></div>
+              <div class="admin-kpi-card orange"><div class="kpi-icon">&#x1F4F1;</div><div class="kpi-info"><div class="kpi-number">Mobile</div><div class="kpi-label">Primary Device</div></div></div>
+            </div>
+            <div class="admin-row-2col mt-4">
+              <div class="admin-card">
+                <div class="admin-card-header">Monthly Registrations</div>
+                <div class="admin-card-body">
+                  <div class="analytics-bar-chart">
+                    <div class="bar-row"><span class="bar-label">Apr</span><div class="bar-fill" style="width:30%">2</div></div>
+                    <div class="bar-row"><span class="bar-label">May</span><div class="bar-fill" style="width:50%">4</div></div>
+                    <div class="bar-row"><span class="bar-label">Jun</span><div class="bar-fill" style="width:65%">5</div></div>
+                    <div class="bar-row"><span class="bar-label">Jul</span><div class="bar-fill" style="width:80%">7</div></div>
+                    <div class="bar-row"><span class="bar-label">Aug</span><div class="bar-fill" style="width:100%">9</div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="admin-card">
+                <div class="admin-card-header">Most Common Symptoms</div>
+                <div class="admin-card-body">
+                  <div class="analytics-bar-chart">
+                    <div class="bar-row"><span class="bar-label">Eye Red</span><div class="bar-fill green-fill" style="width:90%">18</div></div>
+                    <div class="bar-row"><span class="bar-label">Chest Pain</span><div class="bar-fill orange-fill" style="width:60%">12</div></div>
+                    <div class="bar-row"><span class="bar-label">Knee Pain</span><div class="bar-fill purple-fill" style="width:50%">10</div></div>
+                    <div class="bar-row"><span class="bar-label">Diabetes</span><div class="bar-fill red-fill" style="width:40%">8</div></div>
+                    <div class="bar-row"><span class="bar-label">Hair Loss</span><div class="bar-fill" style="width:30%">6</div></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- USERS & ROLES -->
+          <div id="amod-roles" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F465; Users &amp; Role Management</h3><button class="btn btn-primary btn-sm" onclick="showAdminToast('Add user coming soon!')">+ Add User</button></div>
+            <div class="admin-table-wrapper">
+              <table class="admin-table"><thead><tr><th>#</th><th>Username</th><th>Role</th><th>Access Level</th><th>Status</th><th>Last Login</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td><strong>admin</strong></td><td><span class="role-pill super-admin">Super Admin</span></td><td>Full Access</td><td><span class="status-label online">Active</span></td><td>Just now</td><td><button class="btn btn-xs btn-outline">Lock</button></td></tr>
+                <tr><td>2</td><td>dr_portal</td><td><span class="role-pill doctor-role">Doctor</span></td><td>Own Profile + Appointments</td><td><span class="status-label online">Active</span></td><td>1h ago</td><td><button class="btn btn-xs btn-outline" onclick="showAdminToast('Role edited!')">Edit</button></td></tr>
+                <tr><td>3</td><td>hosp_admin</td><td><span class="role-pill hospital-role">Hospital Admin</span></td><td>Hospital Data + Bookings</td><td><span class="status-label pending">Pending</span></td><td>--</td><td><button class="btn btn-xs btn-primary" onclick="showAdminToast('Approved!')">Approve</button></td></tr>
+                <tr><td>4</td><td>sos_operator</td><td><span class="role-pill sos-role">Emergency Operator</span></td><td>SOS Control Only</td><td><span class="status-label online">Active</span></td><td>30m ago</td><td><button class="btn btn-xs btn-outline" onclick="showAdminToast('Role edited!')">Edit</button></td></tr>
+                <tr><td>5</td><td>support1</td><td><span class="role-pill support-role">Support Staff</span></td><td>Patients + Complaints</td><td><span class="status-label online">Active</span></td><td>2h ago</td><td><button class="btn btn-xs btn-outline" onclick="showAdminToast('Role edited!')">Edit</button></td></tr>
+              </tbody></table>
+            </div>
+          </div>
+
+          <!-- SYSTEM SETTINGS -->
+          <div id="amod-settings" class="admin-module">
+            <div class="admin-module-header"><h3>&#x2699;&#xFE0F; System Settings</h3></div>
+            <div class="admin-row-2col">
+              <div class="admin-card">
+                <div class="admin-card-header">Platform Settings</div>
+                <div class="admin-card-body form-grid">
+                  <div class="form-group"><label>Platform Name</label><input type="text" class="admin-input" value="MediPassage" /></div>
+                  <div class="form-group"><label>Support Email</label><input type="email" class="admin-input" value="support@medipassage.com" /></div>
+                  <div class="form-group"><label>Emergency Number</label><input type="text" class="admin-input" value="112" /></div>
+                  <div class="form-group"><label>Ambulance</label><input type="text" class="admin-input" value="108" /></div>
+                  <div class="form-group"><label>Default City</label><select class="admin-input"><option>Delhi</option><option selected>Bathinda</option><option>Mumbai</option></select></div>
+                  <div class="form-group"><label>Currency</label><select class="admin-input"><option selected>INR (Rs)</option><option>USD ($)</option></select></div>
+                  <button class="btn btn-primary" onclick="showAdminToast('System settings saved!')">Save Settings</button>
+                </div>
+              </div>
+              <div class="admin-card">
+                <div class="admin-card-header">Privacy &amp; Compliance</div>
+                <div class="admin-card-body form-grid">
+                  <div class="form-group"><label>Privacy Policy URL</label><input type="url" class="admin-input" value="https://medipassage.com/privacy" /></div>
+                  <div class="form-group"><label>Terms URL</label><input type="url" class="admin-input" value="https://medipassage.com/terms" /></div>
+                  <div class="form-group"><label>ABDM Compliance</label><select class="admin-input"><option selected>Enabled</option><option>Disabled</option></select></div>
+                  <div class="form-group"><label>HIPAA Compliance</label><select class="admin-input"><option selected>Enabled</option><option>Disabled</option></select></div>
+                  <div class="form-group"><label>Data Retention</label><select class="admin-input"><option>1 Year</option><option selected>3 Years</option><option>5 Years</option></select></div>
+                  <button class="btn btn-outline" onclick="showAdminToast('Privacy settings saved!')">Save Privacy Settings</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AUDIT LOGS -->
+          <div id="amod-audit" class="admin-module">
+            <div class="admin-module-header"><h3>&#x1F510; Audit Logs</h3></div>
+            <div class="admin-filter-bar">
+              <input type="text" placeholder="Search logs..." class="admin-search-input" />
+              <input type="date" class="admin-filter-select" />
+            </div>
+            <div class="admin-table-wrapper">
+              <table class="admin-table"><thead><tr><th>#</th><th>Admin</th><th>Action</th><th>Affected Record</th><th>Date &amp; Time</th><th>Result</th></tr></thead><tbody id="admin-audit-tbody"></tbody></table>
+            </div>
+          </div>
+
+        </div><!-- /.admin-main-content -->
+      </div><!-- /.admin-panel-shell -->
+    </section>
+
+
+  </main>
+
+  <!-- MODAL: AI MODEL & API SETTINGS -->
+  <div id="modal-ai-settings" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-ai-settings')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3>⚙️ AI Intelligence & LLM Provider</h3>
+          <p class="text-sub">Choose your AI engine or connect live OpenAI / Gemini / OpenRouter API keys.</p>
+        </div>
+        <button class="modal-close" onclick="closeAiSettingsModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form onsubmit="saveAiSettings(event)" class="form-grid">
+          <div class="form-group">
+            <label>Select AI Engine</label>
+            <select id="ai-engine-select" onchange="toggleApiKeyField()">
+              <option value="builtin">🩺 2nd Opinion AI Built-In Medical Specialist Engine (Zero Setup / Fast)</option>
+              <option value="openai">🤖 OpenAI (GPT-4o / GPT-4o-mini)</option>
+              <option value="gemini">✨ Google Gemini API (Gemini 1.5 Pro / Flash)</option>
+              <option value="openrouter">🌐 OpenRouter API (Claude 3.5, DeepSeek, Llama 3)</option>
+            </select>
+          </div>
+
+          <div id="api-key-group" class="form-group" style="display: none;">
+            <label>AI LLM API Key</label>
+            <input type="password" id="ai-custom-api-key" placeholder="Enter your live API key (sk-... or AIza...)" />
+            <small style="color: var(--text-muted); font-size: 0.75rem;">Your API key is stored securely in your browser's localStorage and never transmitted to our servers.</small>
+          </div>
+
+          <hr style="border: none; border-top: 1px solid var(--border); margin: 8px 0;" />
+
+          <div class="form-group">
+            <label>🗺️ Map & Live Search Provider</label>
+            <select id="map-provider-select">
+              <option value="google" selected>🌐 Live Google Places API (Active Key Configured)</option>
+              <option value="osm">🗺️ OpenStreetMap (100% Free • No API Key Needed)</option>
+            </select>
+            <small style="color: var(--text-muted); font-size: 0.75rem;">Connected to live real-time Google Maps Places API for instant real-time scraping!</small>
+          </div>
+
+          <div class="form-group" id="google-places-key-group">
+            <label>Google Places API Key</label>
+            <input type="text" id="google-places-api-key" placeholder="Enter Google Maps API Key (AIza...)" value="AIzaSyCZt-1O6D3H5p1-ivKSXG3lk5SBcrCbseI" />
+            <small style="color: var(--text-muted); font-size: 0.75rem;">
+              Used for live real-time doctor & clinic scraping on every search.
+            </small>
+          </div>
+
+          <button type="submit" class="btn btn-primary full-width">Save All Configuration</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DOCTOR SELF-REGISTRATION -->
+  <div id="modal-doctor-reg" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-doctor-reg')">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>👨‍⚕️ Doctor Self-Registration Portal</h3>
+          <p class="text-sub">Register as a healthcare specialist. Profile reflects instantly across live search.</p>
+        </div>
+        <button class="modal-close" onclick="closeDoctorRegModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="doctor-reg-form" onsubmit="handleDoctorRegistration(event)" class="form-grid">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Doctor Full Name *</label>
+              <input type="text" id="reg-doc-name" required placeholder="e.g. Dr. Rajesh Kumar Sharma" />
+            </div>
+            <div class="form-group">
+              <label>Medical Qualifications & Degrees *</label>
+              <input type="text" id="reg-doc-degree" required placeholder="e.g. MBBS, MD (Cardiology), DM" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Primary Medical Specialty *</label>
+              <select id="reg-doc-specialty" required>
+                <option value="Cardiology">Cardiology (Heart Care)</option>
+                <option value="Dentistry">Dentistry (Dental & Maxillofacial)</option>
+                <option value="Orthopedics">Orthopedics (Joint & Spine)</option>
+                <option value="General Medicine">General Medicine & Internal Health</option>
+                <option value="Dermatology">Dermatology (Skin & Laser)</option>
+                <option value="Neurology">Neurology & Neuro Surgery</option>
+                <option value="Ophthalmology">Ophthalmology (Eye & Cataract)</option>
+                <option value="Pediatrics">Pediatrics & Child Care</option>
+                <option value="Gastroenterology">Gastroenterology & GI Surgery</option>
+                <option value="Nephrology">Nephrology & Kidney Care</option>
+                <option value="Oncology">Oncology (Cancer Specialist)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Clinic / Hospital Name *</label>
+              <input type="text" id="reg-doc-clinic" required placeholder="e.g. Apex Heart & Multispecialty Center" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Operating City *</label>
+              <select id="reg-doc-city" required>
+                <option value="Delhi">Delhi / NCR</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Chandigarh">Chandigarh</option>
+                <option value="Bathinda">Bathinda</option>
+                <option value="Ludhiana">Ludhiana</option>
+                <option value="Amritsar">Amritsar</option>
+                <option value="Mohali">Mohali</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Full Street Address & Landmark *</label>
+              <input type="text" id="reg-doc-address" required placeholder="e.g. Sarita Vihar, Near Metro Station, Mathura Road" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Direct Phone Number *</label>
+              <input type="tel" id="reg-doc-phone" required placeholder="e.g. +91 98721 34501" />
+            </div>
+            <div class="form-group">
+              <label>Consultation Fee (INR) *</label>
+              <input type="number" id="reg-doc-fee" required placeholder="e.g. 800" value="800" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Experience (Years)</label>
+              <input type="number" id="reg-doc-exp" required placeholder="e.g. 15" value="15" />
+            </div>
+            <div class="form-group">
+              <label>ABDM Doctor Registration Number</label>
+              <input type="text" id="reg-doc-abdm" placeholder="e.g. HPR-DL-2015-8890" value="HPR-REG-2026-9912" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Clinic Operating Timings</label>
+              <input type="text" id="reg-doc-timings" placeholder="e.g. Mon-Sat: 09:00 AM - 08:30 PM" value="Mon-Sat: 09:30 AM - 08:00 PM" />
+            </div>
+            <div class="form-group">
+              <label>Open Hours Status</label>
+              <select id="reg-doc-openstatus">
+                <option value="Open 24/7">Open 24/7 Emergency</option>
+                <option value="Open until 8:30 PM">Open until 8:30 PM</option>
+                <option value="Open until 7:00 PM">Open until 7:00 PM</option>
+                <option value="Morning 9 AM - 2 PM">Morning 9 AM - 2 PM</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg full-width mt-2">
+            ✅ Save & Activate Doctor Listing in Database
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HOSPITAL SELF-REGISTRATION -->
+  <div id="modal-hospital-reg" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-hospital-reg')">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>🏥 Hospital & Centre Registration Portal</h3>
+          <p class="text-sub">Register hospital infrastructure, trauma ICU beds, and accreditations.</p>
+        </div>
+        <button class="modal-close" onclick="closeHospitalRegModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="hospital-reg-form" onsubmit="handleHospitalRegistration(event)" class="form-grid">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Hospital / Centre Name *</label>
+              <input type="text" id="reg-hosp-name" required placeholder="e.g. Fortis Super Specialty Hospital" />
+            </div>
+            <div class="form-group">
+              <label>City *</label>
+              <select id="reg-hosp-city" required>
+                <option value="Delhi">Delhi / NCR</option>
+                <option value="Mumbai">Mumbai</option>
+                <option value="Chandigarh">Chandigarh</option>
+                <option value="Bathinda">Bathinda</option>
+                <option value="Ludhiana">Ludhiana</option>
+                <option value="Amritsar">Amritsar</option>
+                <option value="Mohali">Mohali</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Complete Campus Address & Famous Landmark *</label>
+            <input type="text" id="reg-hosp-address" required placeholder="e.g. Sector 62, Institutional Area, Main Highway" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Total In-Patient Beds</label>
+              <input type="number" id="reg-hosp-beds" required placeholder="e.g. 500" value="350" />
+            </div>
+            <div class="form-group">
+              <label>24/7 Emergency Reception Phone *</label>
+              <input type="tel" id="reg-hosp-phone" required placeholder="e.g. +91 11 47135000" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Accreditations (comma separated)</label>
+            <input type="text" id="reg-hosp-acc" placeholder="e.g. NABH, JCI, NABL, CAP" value="NABH, JCI" />
+          </div>
+
+          <div class="form-group">
+            <label>Key Specialized Facilities & Units</label>
+            <input type="text" id="reg-hosp-fac" placeholder="e.g. 24/7 Trauma ICU, Robotic OT, Cardiac Cath Lab, Blood Bank" value="24/7 Trauma ICU, Robotic OT, Cardiac Cath Lab, Dialysis" />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg full-width mt-2">
+            ✅ Register Hospital & Add to Emergency Network
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TREATMENT PACKAGE REGISTRATION -->
+  <div id="modal-treatment-reg" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-treatment-reg')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>➕ Add Surgical / Treatment Package</h3>
+        <button class="modal-close" onclick="closeTreatmentRegModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="treatment-reg-form" onsubmit="handleTreatmentRegistration(event)" class="form-grid">
+          <div class="form-group">
+            <label>Procedure / Package Name *</label>
+            <input type="text" id="reg-trt-name" required placeholder="e.g. Robotic Hip Replacement" />
+          </div>
+          <div class="form-group">
+            <label>Specialty Category *</label>
+            <select id="reg-trt-category" required>
+              <option value="Orthopedics">Orthopedics</option>
+              <option value="Cardiology">Cardiology</option>
+              <option value="Reproductive Medicine">Reproductive Medicine</option>
+              <option value="Ophthalmology">Ophthalmology</option>
+              <option value="General & GI Surgery">General & GI Surgery</option>
+              <option value="Nephrology & Urology">Nephrology & Urology</option>
+              <option value="Oncology">Oncology</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Hospital Stay (Days)</label>
+              <input type="number" id="reg-trt-stay" required value="3" />
+            </div>
+            <div class="form-group">
+              <label>Recovery Duration</label>
+              <input type="text" id="reg-trt-rec" required value="3-4 weeks" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Base Package Price (INR) *</label>
+            <input type="number" id="reg-trt-price" required value="160000" />
+          </div>
+          <div class="form-group">
+            <label>Clinical Description</label>
+            <textarea id="reg-trt-desc" rows="2">Minimally invasive advanced procedure with comprehensive post-operative care.</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary full-width">Save Treatment Package</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOCATION SELECTOR & GPS AUTO-DETECT -->
+  <div id="modal-location" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-location')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>📍 Select Your Target City</h3>
+        <button class="modal-close" onclick="closeLocationModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <button class="btn btn-primary full-width mb-4" onclick="detectLiveGpsLocation()">
+          🛰️ Auto-Detect Current GPS Location
+        </button>
+
+        <label class="section-label">Or Choose a Major Medical Hub:</label>
+        <div class="city-selector-grid">
+          <button class="city-pill-btn" onclick="selectCityLocation('Delhi / NCR')">📍 Delhi / NCR</button>
+          <button class="city-pill-btn" onclick="selectCityLocation('Mumbai, Maharashtra')">📍 Mumbai</button>
+          <button class="city-pill-btn" onclick="selectCityLocation('Chandigarh')">📍 Chandigarh</button>
+          <button class="city-pill-btn" onclick="selectCityLocation('Bathinda, Punjab')">📍 Bathinda</button>
+          <button class="city-pill-btn" onclick="selectCityLocation('Ludhiana, Punjab')">📍 Ludhiana</button>
+          <button class="city-pill-btn" onclick="selectCityLocation('Amritsar, Punjab')">📍 Amritsar</button>
+          <button class="city-pill-btn" onclick="selectCityLocation('Mohali, Punjab')">📍 Mohali</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EMERGENCY SOS DISPATCH -->
+  <div id="modal-sos" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-sos')">
+    <div class="modal-card modal-sos-card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="sos-badge-icon">🚨</span>
+          <div>
+            <h3 class="sos-title">Emergency Medical Assistance & SOS</h3>
+            <p class="sos-sub">Live GPS dispatch in <span id="sos-city-sub-label">Delhi / NCR</span>, 1-tap emergency calling, and nearest trauma care discovery.</p>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeSosModal()">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Live Location Banner -->
+        <div class="gps-status-box">
+          <div class="gps-info">
+            <span class="gps-dot"></span>
+            <span id="sos-gps-text">Acquiring live GPS location...</span>
+          </div>
+          <button class="btn btn-xs btn-outline" onclick="detectSosLocation()">Refresh GPS</button>
+        </div>
+
+        <!-- 1-Tap National Emergency Hotlines -->
+        <div class="hotline-grid">
+          <a href="tel:108" class="hotline-btn ambulance">
+            <span class="hotline-num">📞 108</span>
+            <span class="hotline-label">National Ambulance</span>
+          </a>
+          <a href="tel:112" class="hotline-btn national">
+            <span class="hotline-num">📞 112</span>
+            <span class="hotline-label">Emergency Helpline</span>
+          </a>
+        </div>
+
+        <!-- Nearest Hospitals List with direct tap-to-call -->
+        <div class="nearest-hospitals-section">
+          <label class="section-label">Nearest Hospitals with 24/7 Trauma Care in <span id="sos-hosp-city-label">Delhi / NCR</span></label>
+          <div id="sos-hospitals-list" class="sos-hospitals-list">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- SOS Dispatch Form -->
+        <form id="sos-dispatch-form" onsubmit="submitSosRequest(event)" class="sos-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Patient / Caller Name</label>
+              <input type="text" id="sos-patient-name" required placeholder="Patient Name" value="Emergency Patient" />
+            </div>
+            <div class="form-group">
+              <label>Contact Phone Number *</label>
+              <input type="tel" id="sos-patient-phone" required placeholder="+91 98765 43210" value="+91 98721 55667" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Emergency Symptoms / Situation</label>
+            <textarea id="sos-notes" rows="2" placeholder="E.g. Severe chest pain, breathing difficulty, acute trauma...">Severe chest pressure & acute breathing difficulty</textarea>
+          </div>
+
+          <button type="submit" id="sos-submit-btn" class="btn btn-danger btn-lg full-width">
+            🚨 Transmit Emergency SOS & Alert Ambulance
+          </button>
+        </form>
+
+        <div id="sos-success-alert" class="sos-success-panel" style="display: none;">
+          <span class="check-icon">✅</span>
+          <h4>SOS Transmitted Successfully!</h4>
+          <p>The care team and nearest hospital emergency ward have been alerted with your GPS location.</p>
+          <a href="tel:108" class="btn btn-danger full-width mt-3">📞 Call 108 Ambulance Now</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONSULTATION BOOKING -->
+  <div id="modal-booking" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-booking')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="booking-modal-title">Book Consultation</h3>
+        <button class="modal-close" onclick="closeBookingModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="booking-modal-sub" class="text-sub mb-4"></p>
+        <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="form-grid">
+          <input type="hidden" id="book-offering-id" />
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="book-name" required placeholder="Your full name" value="Rajesh Kumar" />
+            </div>
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="book-email" required placeholder="name@example.com" value="rajesh.kumar@gmail.com" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input type="tel" id="book-phone" required placeholder="+91 98765 43210" value="+91 98721 34501" />
+            </div>
+            <div class="form-group">
+              <label>Country / City</label>
+              <input type="text" id="book-country" required placeholder="E.g. India, UAE, UK" value="India" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Preferred Date</label>
+              <input type="date" id="book-date" required />
+            </div>
+            <div class="form-group">
+              <label>Preferred Time Slot</label>
+              <select id="book-slot">
+                <option value="09:00 AM">09:00 AM</option>
+                <option value="11:30 AM">11:30 AM</option>
+                <option value="02:00 PM">02:00 PM</option>
+                <option value="04:30 PM">04:30 PM</option>
+                <option value="06:00 PM">06:00 PM</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Medical Notes / Inquiries</label>
+            <textarea id="book-notes" rows="2" placeholder="Briefly describe your condition or attach details...">Looking for consultation and procedure cost estimate.</textarea>
+          </div>
+          <button type="submit" class="btn btn-primary full-width">Confirm Consultation Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOGIN / SIGN UP (CONTINUE WITH GOOGLE) -->
+  <div id="modal-auth" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-auth')">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <div>
+          <h3>🩺 Patient Sign In / Register</h3>
+          <p class="text-sub">Sign in to access personalized doctor matching & 2nd Opinion AI</p>
+        </div>
+        <button class="modal-close" onclick="closeAuthModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <!-- Continue with Google Button -->
+        <button type="button" class="btn-google-auth" onclick="handleGoogleSignIn()">
+          <svg class="google-icon-svg" viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.66 0 6.6 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.28-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24s.92 7.54 2.55 10.78l7.98-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.6 42.62 14.66 48 24 48z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="auth-divider">
+          <span>OR SIGN IN WITH EMAIL</span>
+        </div>
+
+        <form id="auth-form" onsubmit="handleEmailAuth(event)" class="form-grid">
+          <div class="form-group">
+            <label>Email / Phone Number</label>
+            <input type="email" id="auth-email" required placeholder="patient@example.com" value="patient@example.com" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="auth-password" required placeholder="••••••••" value="patient123" />
+          </div>
+          <button type="submit" class="btn btn-primary full-width" id="btn-auth-submit">Sign In to MediPassage</button>
+        </form>
+
+        <p style="text-align: center; margin-top: 14px; font-size: 0.82rem; color: var(--text-muted);">
+          By signing in, you agree to MediPassage Terms of Service & Privacy Policy.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PATIENT DETAILS ONBOARDING FORM -->
+  <div id="modal-patient-details" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-patient-details')">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h3>📋 Patient Profile & Medical Details</h3>
+          <p class="text-sub">Please complete your patient details to personalize doctor matching & medical triage.</p>
+        </div>
+        <button class="modal-close" onclick="closePatientDetailsModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="patient-details-form" onsubmit="handleSavePatientDetails(event)" class="form-grid">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Full Patient Name *</label>
+              <input type="text" id="patient-name" required placeholder="e.g. Rahul Sharma" />
+            </div>
+            <div class="form-group">
+              <label>Mobile Phone Number *</label>
+              <input type="tel" id="patient-phone" required placeholder="+91 98765 43210" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Age *</label>
+              <input type="number" id="patient-age" min="1" max="120" required placeholder="32" />
+            </div>
+            <div class="form-group">
+              <label>Gender *</label>
+              <select id="patient-gender" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Blood Group</label>
+              <select id="patient-blood">
+                <option value="O+">O+</option>
+                <option value="A+">A+</option>
+                <option value="B+">B+</option>
+                <option value="AB+">AB+</option>
+                <option value="O-">O-</option>
+                <option value="A-">A-</option>
+                <option value="B-">B-</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>City *</label>
+              <select id="patient-city" required onchange="appState.selectedCity = this.value; updateAllCityViews();">
+                <option value="Bathinda">Bathinda, Punjab</option>
+                <option value="Delhi">Delhi / NCR</option>
+                <option value="Mumbai">Mumbai, Maharashtra</option>
+                <option value="Chandigarh">Chandigarh</option>
+                <option value="Ludhiana">Ludhiana, Punjab</option>
+                <option value="Amritsar">Amritsar, Punjab</option>
+                <option value="Mohali">Mohali, Punjab</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Street Address / Locality *</label>
+              <input type="text" id="patient-address" required placeholder="e.g. Model Town, Phase 1, Near Rose Garden" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Emergency Contact Name *</label>
+              <input type="text" id="patient-emergency-name" required placeholder="Spouse / Parent Name" />
+            </div>
+            <div class="form-group">
+              <label>Emergency Contact Phone *</label>
+              <input type="tel" id="patient-emergency-phone" required placeholder="+91 98721 34500" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Known Allergies / Pre-existing Conditions</label>
+            <textarea id="patient-allergies" rows="2" placeholder="e.g. Penicillin Allergy, Type 2 Diabetes, Hypertension, Asthma..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary full-width btn-lg">Save Patient Profile & Continue</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HOTEL STAY BOOKING -->
+  <div id="modal-hotel-booking" class="modal-overlay" onclick="closeModalOnBackdrop(event, 'modal-hotel-booking')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="hotel-modal-title">🏨 Book Patient-Friendly Accommodation</h3>
+          <p id="hotel-modal-sub" class="text-sub">Reserve room near hospital with medical-tourism assistance</p>
+        </div>
+        <button class="modal-close" onclick="closeHotelBookingModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="hotel-booking-form" onsubmit="handleHotelBookingSubmit(event)" class="form-grid">
+          <div class="form-group">
+            <label>Patient / Guest Name *</label>
+            <input type="text" id="hbook-name" required placeholder="e.g. Rahul Sharma" />
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Contact Phone Number *</label>
+              <input type="tel" id="hbook-phone" required placeholder="+91 98765 43210" />
+            </div>
+            <div class="form-group">
+              <label>Number of Guests / Companions</label>
+              <select id="hbook-guests">
+                <option value="1 Patient + 1 Companion">1 Patient + 1 Companion</option>
+                <option value="1 Patient Only">1 Patient Only</option>
+                <option value="1 Patient + 2 Companions">1 Patient + 2 Companions</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Check-in Date *</label>
+              <input type="date" id="hbook-checkin" required />
+            </div>
+            <div class="form-group">
+              <label>Check-out Date *</label>
+              <input type="date" id="hbook-checkout" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Special Medical Requests / Airport Shuttle</label>
+            <textarea id="hbook-requests" rows="2" placeholder="e.g. Ground floor room, wheelchair access, airport pickup needed..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary full-width btn-lg">Confirm Hotel Reservation Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-container">
+      <p>© 2026 MediPassage Healthcare Platform. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#google-places" onclick="switchTab('google-places')">Google Maps Places</a>
+        <a href="#triage" onclick="switchTab('triage')">AI Triage</a>
+        <a href="#consultant" onclick="switchTab('consultant')">2nd Opinion AI</a>
+        <a href="#health" onclick="switchTab('health')">Lab Report Reader</a>
+        <a href="#admin" onclick="switchTab('admin')">Admin & Provider Portal</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
