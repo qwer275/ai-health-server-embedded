@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ai-health-server-embedded
+    env: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ALLOWED_ORIGIN
+        value: https://qwer275.github.io
+      - key: GEMINI_TRIAGE_API_KEY
+        sync: false
+      - key: GEMINI_LAB_API_KEY
+        sync: false
+      - key: OCR_API_KEY
+        sync: false
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

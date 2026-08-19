@@ -10,6 +10,14 @@
 
 const DB_VERSION = "3.4";
 
+// Backend base URL. When this page is served BY the backend itself
+// (e.g. http://localhost:3000, or a Render deploy that also serves /public),
+// relative paths like "/api/gemini" already work — leave this blank.
+// When this page is published somewhere separate (e.g. GitHub Pages) and the
+// backend lives on its own host (e.g. Render), set this to that backend's
+// full URL, no trailing slash — e.g. "https://ai-health-server-embedded.onrender.com"
+const API_BASE = "";
+
 // Real-World Coordinates for Medical Hubs
 const CITY_COORDINATES = {
   "Delhi": [28.6139, 77.2090],
@@ -954,7 +962,7 @@ async function fetchLiveGoogleDoctors(rawQuery, city, specialty) {
 
   try {
     const searchQuery = `${rawQuery || specialty} doctor clinic hospital in ${city}, India`;
-    const response = await fetch("/api/places/search", {
+    const response = await fetch(`${API_BASE}/api/places/search`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1300,7 +1308,7 @@ function handleReportFileUpload(event) {
 
       // Call OCR via our backend (holds the real OCR.space key)
       let extractedText = "";
-      const ocrRes = await fetch("/api/ocr", {
+      const ocrRes = await fetch(`${API_BASE}/api/ocr`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ base64Image: imageUrl })
@@ -1358,7 +1366,7 @@ Provide a detailed, patient-friendly report formatted in clean HTML (using h4, p
 // `which` is "triage" or "lab" — the backend picks the matching server key.
 async function callGeminiFlashApi(promptText, which) {
   try {
-    const response = await fetch("/api/gemini", {
+    const response = await fetch(`${API_BASE}/api/gemini`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: promptText, which: which || "triage" })
@@ -1695,7 +1703,7 @@ Include: 1) Clinical Assessment, 2) Pharmacological / Prescription mechanisms & 
 Patient is located in: ${appState.selectedCity}, India. Format with clean HTML tags (h4, p, ul, li, strong).`;
 
   try {
-    const res = await fetch("/api/chat", {
+    const res = await fetch(`${API_BASE}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -2686,7 +2694,7 @@ async function fetchLiveGoogleHotels(city) {
 
   try {
     const searchQuery = `hotels guest houses accommodation near hospital in ${targetCity}, India`;
-    const response = await fetch("/api/places/search", {
+    const response = await fetch(`${API_BASE}/api/places/search`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

@@ -9,6 +9,19 @@ const path = require("path");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Only allow browser requests from your published frontend's origin
+// (e.g. https://your-username.github.io). Set ALLOWED_ORIGIN in .env.
+// Same-origin requests (e.g. Postman, curl, server-to-server) aren't
+// affected — CORS is a browser-enforced restriction only.
+const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "*";
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  next();
+});
+
 app.use(express.json({ limit: "15mb" })); // OCR images arrive as base64 JSON
 app.use(express.static(path.join(__dirname, "public")));
 
